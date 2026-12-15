@@ -10,7 +10,7 @@ import { useState } from 'react';
 import { Trash2, Loader2 } from 'lucide-react';
 import { useTranslation } from '../i18n/useTranslation';
 import { useToast } from '../hooks/useToast';
-import { scanOutlookRitmoBlocks, startOutlookConnect } from '../sync/connections';
+import { CONNECTIONS_ENABLED, scanOutlookRitmoBlocks, startOutlookConnect } from '../sync/connections';
 import { runCalendarCleanup } from '../utils/calendarCleanup';
 import { ERROR_KEYS } from './ConnectionsSection';
 import ConfirmDialog from './ConfirmDialog';
@@ -26,6 +26,11 @@ export default function CalendarCleanupSection({ theme, onCleaned }) {
 
   function reportError(err) {
     if (err?.code === 'scope_upgrade_required') {
+      // Koppelingen uit (#169): opnieuw verbinden kan niet, dus ook niet aanbieden.
+      if (!CONNECTIONS_ENABLED) {
+        showToast({ message: t('settings.calendarCleanupFailed') });
+        return;
+      }
       showToast({
         message: t('connections.errors.scopeUpgradeRequired'),
         actionLabel: t('planner.calendar.reconnect'),
