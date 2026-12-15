@@ -1,8 +1,10 @@
 import React from 'react';
 import InsightCardShell from './InsightCardShell';
 import MacroSummary from '../nutrition/MacroSummary';
+import NutrientToggle from '../nutrition/NutrientToggle';
+import NutritionInsight from '../nutrition/NutritionInsight';
 import { aggregateCounter, aggregateNutritionMacros } from '../../utils/insights';
-import { nutritionEnabled } from '../../utils/nutrition';
+import { nutritionEnabled, resolveNutritionView } from '../../utils/nutrition';
 import { getColorHex } from '../../utils/colors';
 import { formatAmount, formatDuration } from '../../utils/format';
 
@@ -11,8 +13,25 @@ function formatValue(value, unit) {
   return formatAmount(Math.round(value), unit);
 }
 
-export default function CounterInsightCard({ mod, days, theme, darkMode, t }) {
+export default function CounterInsightCard({ mod, days, theme, darkMode, t, onSetNutritionPrefs }) {
   const agg = aggregateCounter(mod, days);
+
+  // #168: keuzeknoppen en gekozen stijl alleen met voedingsbibliotheek. Zonder
+  // gekozen stijl en met alleen kcal aan blijft de grafiek hieronder zoals
+  // voorheen ('legacy'); de stijl-componenten nemen het dan niet over.
+  const view = resolveNutritionView(mod);
+  const toggle = nutritionEnabled(mod) ? (
+    <NutrientToggle
+      mod={mod}
+      visible={view.visible}
+      onChange={onSetNutritionPrefs
+        ? (next) => onSetNutritionPrefs(mod.id, { visibleNutrients: next })
+        : undefined}
+      theme={theme}
+      t={t}
+    />
+  ) : null;
+
   if (agg.daysWithEntry === 0) {
     return (
       <InsightCardShell
@@ -21,7 +40,9 @@ export default function CounterInsightCard({ mod, days, theme, darkMode, t }) {
         darkMode={darkMode}
         t={t}
         summary={t('insight.empty.moduleNoData')}
-      />
+      >
+        {toggle}
+      </InsightCardShell>
     );
   }
 
@@ -53,6 +74,24 @@ export default function CounterInsightCard({ mod, days, theme, darkMode, t }) {
   // module zonder nutrition raakt de aggregator dan niet eens aan.
   const macroAgg = nutritionEnabled(mod) ? aggregateNutritionMacros(mod, days) : null;
 
+  if (view.mode !== 'legacy') {
+    return (
+      <InsightCardShell mod={mod} theme={theme} darkMode={darkMode} t={t} summary={summary}>
+        {toggle}
+        <NutritionInsight
+          mod={mod}
+          days={days}
+          mode={view.mode}
+          visible={view.visible}
+          kcalAverage={agg.average}
+          theme={theme}
+          darkMode={darkMode}
+          t={t}
+        />
+      </InsightCardShell>
+    );
+  }
+
   return (
     <InsightCardShell
       mod={mod}
@@ -61,6 +100,7 @@ export default function CounterInsightCard({ mod, days, theme, darkMode, t }) {
       t={t}
       summary={summary}
     >
+      {toggle}
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-20" preserveAspectRatio="none">
         {goalY != null && (
           <line

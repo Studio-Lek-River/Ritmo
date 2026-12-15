@@ -1214,6 +1214,30 @@ export default {
       deleteTitle: 'Delete {name}?',
       deleteDescription: 'This meal will be removed from the library. Meals already logged stay as they are.',
     },
+    // Per-day overview (#168): toggle buttons, meters/bars/day list and the
+    // settings for them.
+    overview: {
+      kcalLabel: 'Kcal',
+      carbsShort: 'Carbs',
+      toggleGroupAria: 'What do you want to see',
+      noGoal: 'no goal',
+      ofGoal: 'of {goal}',
+      remaining: '{value} left',
+      goalReached: 'Goal reached',
+      noMacroInfo: '{kcal} without macro info',
+      noMacroEntry: 'no macro info',
+      nothingLogged: 'Nothing logged on this day.',
+      settings: {
+        styleLabel: 'Nutrition overview',
+        styleNone: 'No style chosen yet: the card keeps its current display while only kcal is on.',
+        meters: 'Meters',
+        bars: 'Bars',
+        list: 'Day list',
+        goalsLabel: 'Daily goals (optional)',
+        goalPlaceholder: 'No goal',
+        goalAria: '{name}: daily goal in grams',
+      },
+    },
     // Macro line (#148): shared by MacroSummary, used under the kcal total
     // in the portion/meal composer and on the Insight card. One summary key
     // instead of concatenating JSX, so the separators also come from i18n
@@ -1853,6 +1877,17 @@ export default {
       // #148: only for a calorie module with a nutrition library
       // (nutritionEnabled), and only when there is macro data.
       macrosLabel: 'Average per day: {macros}',
+    },
+    nutrition: {
+      dayHeader: 'Day',
+      averageHint: 'Average per day. Tap to switch the chart.',
+      averageLine: 'Average per day: {values}',
+      chartAverage: 'avg. {value}',
+      chartGoal: 'goal {value}',
+      showMore: 'Show more days',
+      dayBarAria: '{day}: {value}',
+      switchChartAria: 'Show chart for {name}',
+      noData: '–',
     },
     checklist: {
       summary: 'Average {avg}% completed over {days} days',

@@ -102,7 +102,8 @@ import { instantiateMetric } from './utils/metricLibrary';
 import MetricLibraryModal from './components/MetricLibraryModal';
 import { NutritionLibraryProvider } from './context/NutritionLibraryContext';
 import NutritionLibraryPanel from './components/nutrition/NutritionLibraryPanel';
-import { nutritionEnabled, defaultModuleNutrition, drinkModuleCandidates, resolveDrinkModule, mergedDrinkModuleIds } from './utils/nutrition';
+import { nutritionEnabled, defaultModuleNutrition, drinkModuleCandidates, resolveDrinkModule, mergedDrinkModuleIds, applyNutritionPrefs } from './utils/nutrition';
+import NutritionStyleSettings from './components/nutrition/NutritionStyleSettings';
 import { createEntry, addEntry, setEntryAmount, applyEntryWrites, applyEntryRemovals, applyEntryRestores, applyEntryUpdates } from './utils/counterEntries';
 import {
   fmtDateKey, parseDateKey, addDays, sameDay, startOfWeek,
@@ -796,6 +797,19 @@ export default function Ritmo() {
       return { ...p, selectedOption: optionId, completed: true };
     });
     if (!willDeselect) sfx('pop');
+  };
+
+  // Voedingsoverzicht (#168): zichtbare waarden, stijl en macrodoelen zijn één
+  // bewaarde voorkeur op de module, gedeeld door de Calorieën-kaart en Inzicht.
+  // Bewust een instelling en geen dagdata: dit gaat via setModules en nooit
+  // via updateModuleData, dus ook op een eerdere of read-only dag veilig en
+  // zonder day:*-write. Alleen met voedingsbibliotheek aan.
+  const setNutritionPrefs = (moduleId, patch) => {
+    setModules(prev => prev.map(m => (
+      m.id === moduleId && nutritionEnabled(m)
+        ? { ...m, nutrition: applyNutritionPrefs(m.nutrition, patch) }
+        : m
+    )));
   };
 
   // Bron-handler voor het afvinken van een project-subgoal ("projecttaak") vanuit
@@ -3309,6 +3323,7 @@ export default function Ritmo() {
           onLogNutrition={(log, category) => addNutritionEntry(mod.id, log, category)}
           onSetEntryQuantity={(entryId, quantity) => setNutritionEntryQuantity(mod.id, entryId, quantity)}
           onDismissReminder={() => dismissCounterReminder(mod.id)}
+          onSetNutritionPrefs={(patch) => setNutritionPrefs(mod.id, patch)}
           onEdit={() => setEditingModule(mod)}
           theme={theme}
           darkMode={darkMode}
@@ -3609,6 +3624,7 @@ export default function Ritmo() {
           <InsightView
             modules={modules}
             history={history}
+            onSetNutritionPrefs={setNutritionPrefs}
             theme={theme}
             darkMode={darkMode}
             t={t}
@@ -5979,6 +5995,14 @@ function ModuleEditor({ module: mod, modules, onSave, onCancel, onDelete, onRest
                             </p>
                           )}
                         </div>
+                      )}
+                      {nutritionEnabled(editing) && (
+                        <NutritionStyleSettings
+                          nutrition={nutrition}
+                          onChange={(next) => update('nutrition', next)}
+                          theme={theme}
+                          t={t}
+                        />
                       )}
                     </div>
                   );

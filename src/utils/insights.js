@@ -96,6 +96,52 @@ export function aggregateNutritionMacros(mod, days) {
   return { averages, hasData };
 }
 
+// Per dag kcal + macro's voor de voedingsoverzichten (#168). Bewust een eigen
+// pure helper naast aggregateCounter/aggregateNutritionMacros (die ongewijzigd
+// blijven): kcal gebruikt exact dezelfde regel als aggregateCounter
+// (total ?? minutes ?? 0), zodat getallen in kaart en Inzicht altijd kloppen.
+// Macro's komen uit de bevroren `entry.source.perUnit`, nooit uit de huidige
+// bibliotheek. `kcalWithoutMacros` is het deel van de kcal dat geen macro-info
+// heeft: snel toegevoegde kcal, regels van vóór de macro's, en een totaal
+// zonder regels. Afgerond wordt pas bij het tonen.
+function safeNumber(value) {
+  return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+}
+
+export function nutritionByDay(mod, days) {
+  const list = Array.isArray(days) ? days : [];
+  return list.map(({ key, date, dayData }) => {
+    const raw = dayData?.moduleData?.[mod?.id];
+    const d = raw && typeof raw === 'object' ? raw : {};
+    const kcal = Math.max(0, safeNumber(d.total ?? d.minutes ?? 0));
+    const entries = Array.isArray(d.entries)
+      ? d.entries.filter(e => e && typeof e === 'object')
+      : [];
+    const macros = { protein: 0, carbs: 0, fat: 0 };
+    let withMacros = 0;
+    for (const entry of entries) {
+      const quantity = safeNumber(entry.source?.quantity);
+      let hasMacro = false;
+      for (const k of MACRO_KEYS) {
+        const grams = quantity * safeNumber(entry.source?.perUnit?.[k]);
+        macros[k] += grams;
+        if (grams > 0) hasMacro = true;
+      }
+      if (hasMacro) withMacros += safeNumber(entry.amount);
+    }
+    return {
+      key,
+      date,
+      kcal,
+      protein: macros.protein,
+      carbs: macros.carbs,
+      fat: macros.fat,
+      kcalWithoutMacros: Math.max(0, kcal - withMacros),
+      entries,
+    };
+  });
+}
+
 // --- Checklist -------------------------------------------------------------
 
 export function aggregateChecklist(mod, days) {

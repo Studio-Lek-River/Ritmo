@@ -11,9 +11,9 @@ import ProjectsInsightCard from '../components/insight/ProjectsInsightCard';
 import MeasurementsInsightCard from '../components/insight/MeasurementsInsightCard';
 import { rangeForPeriod, buildDays } from '../utils/insights';
 
-function CardForModule({ mod, days, theme, darkMode, t }) {
+function CardForModule({ mod, days, theme, darkMode, t, onSetNutritionPrefs }) {
   switch (mod.type) {
-    case 'counter':    return <CounterInsightCard mod={mod} days={days} theme={theme} darkMode={darkMode} t={t} />;
+    case 'counter':    return <CounterInsightCard mod={mod} days={days} theme={theme} darkMode={darkMode} t={t} onSetNutritionPrefs={onSetNutritionPrefs} />;
     case 'checklist':  return <ChecklistInsightCard mod={mod} days={days} theme={theme} darkMode={darkMode} t={t} />;
     case 'choice':     return <ChoiceInsightCard mod={mod} days={days} theme={theme} darkMode={darkMode} t={t} />;
     case 'sleep':      return <SleepInsightCard mod={mod} days={days} theme={theme} darkMode={darkMode} t={t} />;
@@ -25,7 +25,7 @@ function CardForModule({ mod, days, theme, darkMode, t }) {
   }
 }
 
-export default function InsightView({ modules, history, theme, darkMode, t }) {
+export default function InsightView({ modules, history, theme, darkMode, t, onSetNutritionPrefs }) {
   const [period, setPeriod] = useState('7');
   const enabled = useMemo(
     () => (modules || []).filter(m => m.enabled && m.type !== 'collection' && m.type !== 'medication' && m.type !== 'bodymap' && m.type !== 'injectionSchedule'),
@@ -67,6 +67,7 @@ export default function InsightView({ modules, history, theme, darkMode, t }) {
           theme={theme}
           darkMode={darkMode}
           t={t}
+          onSetNutritionPrefs={onSetNutritionPrefs}
         />
       ))}
       <p className={`text-xs ${theme.textMuted} text-center mt-2 mb-6`}>

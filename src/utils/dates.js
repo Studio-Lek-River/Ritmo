@@ -133,6 +133,21 @@ export function formatDayTitle(date) {
   return capitalize(weekdayNameLong(date));
 }
 
+// Korte dagnaam voor lijsten en grafiek-labels: "Vandaag", "Gisteren", anders
+// bv. "ma 3 mrt" in de huidige taal (#168).
+export function formatDayShort(date) {
+  if (isToday(date)) return t('common.today');
+  if (isYesterday(date)) return t('common.yesterday');
+  return formatViaIntl(date, { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
+// Smal as-label onder een grafiekbalk: korte weekdag, of dag + maand.
+export function formatDayAxis(date, withWeekday) {
+  return withWeekday
+    ? weekdayNameShort(date)
+    : formatViaIntl(date, { day: 'numeric', month: 'short' });
+}
+
 export function formatDaySubtitle(date) {
   return `${date.getDate()} ${monthNameLong(date)}`;
 }

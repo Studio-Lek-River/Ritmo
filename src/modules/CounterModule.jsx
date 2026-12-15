@@ -7,7 +7,10 @@ import CounterEntryRow from './CounterEntryRow';
 import CounterNutritionPanel from './CounterNutritionPanel';
 import CounterDrinkSection from './CounterDrinkSection';
 import { getColorClasses } from '../utils/colors';
-import { nutritionEnabled } from '../utils/nutrition';
+import NutrientToggle from '../components/nutrition/NutrientToggle';
+import NutritionDayOverview from '../components/nutrition/NutritionDayOverview';
+import { nutritionByDay } from '../utils/insights';
+import { nutritionEnabled, resolveNutritionView } from '../utils/nutrition';
 import { useTranslation, resolveModuleName } from '../i18n/useTranslation';
 import { useUndoToast } from '../hooks/useUndoToast';
 
@@ -38,6 +41,9 @@ export default function CounterModule({
   onLogNutrition,
   onSetEntryQuantity,
   onDismissReminder,
+  // Bewaarde keuze voor het voedingsoverzicht (#168); optioneel, zonder
+  // handler zijn de keuzeknoppen uitgeschakeld.
+  onSetNutritionPrefs,
   onEdit,
   theme,
   darkMode,
@@ -173,6 +179,7 @@ export default function CounterModule({
       onLogNutrition={onLogNutrition}
       onSetEntryQuantity={onSetEntryQuantity}
       onDismissReminder={onDismissReminder}
+      onSetNutritionPrefs={onSetNutritionPrefs}
       onEdit={onEdit}
       theme={theme}
       darkMode={darkMode}
@@ -204,6 +211,7 @@ function CounterUI({
   onLogNutrition,
   onSetEntryQuantity,
   onDismissReminder,
+  onSetNutritionPrefs,
   onEdit,
   theme,
   darkMode,
@@ -227,6 +235,15 @@ function CounterUI({
   const pct = dailyGoal > 0 ? Math.min(100, (total / dailyGoal) * 100) : 0;
   const reachedGoal = dailyGoal > 0 && total >= dailyGoal;
   const display = mod.counterDisplay ?? 'bar';
+
+  // #168: voedingsoverzicht. 'legacy' = de bestaande hero hieronder; anders
+  // vervangt een stijl (meters/balken/daglijst) die hero. De cijfers van de
+  // geopende dag komen uit dezelfde nutritionByDay als Inzicht.
+  const nutritionView = resolveNutritionView(mod);
+  const dayStats = useMemo(() => {
+    if (nutritionView.mode === 'legacy') return null;
+    return nutritionByDay(mod, [{ key: 'day', date: null, dayData: { moduleData: { [mod.id]: data } } }])[0];
+  }, [nutritionView.mode, mod, data]);
 
   const showReminder = useMemo(() => {
     if (!categoriesEnabled || categories.length === 0) return false;
@@ -315,6 +332,32 @@ function CounterUI({
         )}
       </div>
 
+      {nutritionEnabled(mod) && (
+        <NutrientToggle
+          mod={mod}
+          visible={nutritionView.visible}
+          onChange={onSetNutritionPrefs
+            ? (next) => onSetNutritionPrefs({ visibleNutrients: next })
+            : undefined}
+          theme={theme}
+          t={t}
+        />
+      )}
+
+      {dayStats && (
+        <div className={`${darkMode ? `bg-${mod.color}-900/30` : `bg-${mod.color}-50`} rounded-xl p-4 mb-3`}>
+          <NutritionDayOverview
+            mod={mod}
+            mode={nutritionView.mode}
+            visible={nutritionView.visible}
+            stats={dayStats}
+            theme={theme}
+            t={t}
+          />
+        </div>
+      )}
+
+      {!dayStats && (
       <div className={`${darkMode ? `bg-${mod.color}-900/30` : `bg-${mod.color}-50`} rounded-xl p-4 mb-3`}>
         <div className="flex items-center gap-2 mb-2">
           <div className={`text-2xl font-bold ${goalTextClass}`}>
@@ -344,6 +387,7 @@ function CounterUI({
           </div>
         )}
       </div>
+      )}
 
       {drink && (
         <CounterDrinkSection

@@ -513,3 +513,105 @@ export function buildMealLog(meal, portions, items, { count } = {}) {
     },
   };
 }
+
+// --- Overzichtsstijl en zichtbare waarden (#168) ------------------------------
+// Drie optionele velden onder `mod.nutrition`: `overviewStyle`,
+// `visibleNutrients` en `macroGoals`. Ze worden nooit bij het laden geschreven
+// (geen migratie): de readers hieronder geven bij ontbrekende of corrupte
+// waarden de standaard, en alleen een keuze van de gebruiker schrijft.
+
+export const OVERVIEW_STYLES = ['meters', 'bars', 'list'];
+
+// Weergavenaam per waarde (bestaande i18n-keys; kcal heeft een eigen key).
+export const NUTRIENT_LABEL_KEYS = {
+  kcal: 'nutrition.overview.kcalLabel',
+  protein: 'nutrition.macros.proteinLabel',
+  carbs: 'nutrition.macros.carbsLabel',
+  fat: 'nutrition.macros.fatLabel',
+};
+
+// Kleur per waarde, als sleutel uit COLOR_OPTIONS (hex via getColorHex).
+// kcal heeft geen vaste kleur: dat is de eigen kleur van de module.
+const MACRO_COLOR_KEYS = { protein: 'blue', carbs: 'teal', fat: 'purple' };
+
+export function nutrientColorKey(mod, key) {
+  return key === 'kcal' ? mod?.color : MACRO_COLOR_KEYS[key];
+}
+
+function nutritionConfig(mod) {
+  const n = mod && mod.nutrition;
+  return n && typeof n === 'object' && !Array.isArray(n) ? n : {};
+}
+
+// Gekozen stijl, of null als de gebruiker nog niets koos (of de waarde ongeldig is).
+export function readOverviewStyle(mod) {
+  const style = nutritionConfig(mod).overviewStyle;
+  return OVERVIEW_STYLES.includes(style) ? style : null;
+}
+
+// Zichtbare waarden: op NUTRIENT_KEYS-volgorde, zonder dubbelen, nooit leeg.
+export function readVisibleNutrients(mod) {
+  const raw = nutritionConfig(mod).visibleNutrients;
+  if (!Array.isArray(raw)) return ['kcal'];
+  const visible = NUTRIENT_KEYS.filter((key) => raw.includes(key));
+  return visible.length > 0 ? visible : ['kcal'];
+}
+
+// Alleen geldige (positieve, eindige) doelen blijven over; geen enkel geldig
+// doel geeft null.
+export function readMacroGoals(mod) {
+  const raw = nutritionConfig(mod).macroGoals;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const goals = {};
+  for (const key of MACRO_KEYS) {
+    const value = raw[key];
+    if (typeof value === 'number' && Number.isFinite(value) && value > 0) goals[key] = value;
+  }
+  return Object.keys(goals).length > 0 ? goals : null;
+}
+
+// Dagdoel per waarde; 0 = geen doel. kcal gebruikt het gewone dagdoel van de teller.
+export function nutrientGoal(mod, key) {
+  if (key === 'kcal') {
+    const goal = mod?.dailyGoal;
+    return typeof goal === 'number' && Number.isFinite(goal) && goal > 0 ? goal : 0;
+  }
+  return readMacroGoals(mod)?.[key] ?? 0;
+}
+
+// Eén plek voor de keuze "oude weergave of nieuwe stijl", zodat kaart en
+// Inzicht nooit uit elkaar lopen. Zonder gekozen stijl en met alleen kcal aan
+// blijft alles zoals voorheen ('legacy'); anders geldt de gekozen stijl, en
+// anders 'meters'.
+export function resolveNutritionView(mod) {
+  const visible = readVisibleNutrients(mod);
+  if (!nutritionEnabled(mod)) return { mode: 'legacy', visible };
+  const stored = readOverviewStyle(mod);
+  if (!stored && visible.length === 1 && visible[0] === 'kcal') {
+    return { mode: 'legacy', visible };
+  }
+  return { mode: stored || 'meters', visible };
+}
+
+// Zet een waarde aan of uit; de laatst actieve blijft aan (no-op).
+export function toggleVisibleNutrient(visible, key) {
+  if (!NUTRIENT_KEYS.includes(key)) return visible;
+  const next = visible.includes(key) ? visible.filter((k) => k !== key) : [...visible, key];
+  const ordered = NUTRIENT_KEYS.filter((k) => next.includes(k));
+  return ordered.length > 0 ? ordered : visible;
+}
+
+// Patch toepassen op `nutrition` met behoud van alle andere velden
+// (enabled, drinkModuleId, onbekende velden). Een waarde `undefined` verwijdert
+// de sleutel. Alleen de drie bekende velden worden doorgelaten.
+const NUTRITION_PREF_KEYS = ['overviewStyle', 'visibleNutrients', 'macroGoals'];
+export function applyNutritionPrefs(nutrition, patch) {
+  const base = nutrition && typeof nutrition === 'object' && !Array.isArray(nutrition) ? nutrition : {};
+  const next = { ...base };
+  for (const key of NUTRITION_PREF_KEYS) {
+    if (!patch || !(key in patch)) continue;
+    if (patch[key] === undefined) delete next[key];
+    else next[key] = patch[key];
+  }
+  return next;
+}

@@ -1224,6 +1224,30 @@ export default {
       deleteTitle: '{name} verwijderen?',
       deleteDescription: 'Deze maaltijd wordt uit de bibliotheek verwijderd. Al gelogde maaltijden blijven staan.',
     },
+    // Overzicht per dag (#168): keuzeknoppen, meters/balken/daglijst en de
+    // instellingen daarvoor.
+    overview: {
+      kcalLabel: 'Kcal',
+      carbsShort: 'Koolh.',
+      toggleGroupAria: 'Wat wil je zien',
+      noGoal: 'geen doel',
+      ofGoal: 'van {goal}',
+      remaining: 'nog {value}',
+      goalReached: 'Doel gehaald',
+      noMacroInfo: '{kcal} zonder macro-info',
+      noMacroEntry: 'geen macro-info',
+      nothingLogged: 'Niets gelogd op deze dag.',
+      settings: {
+        styleLabel: 'Overzicht van voeding',
+        styleNone: 'Nog geen stijl gekozen: de kaart toont de huidige weergave zolang alleen kcal aan staat.',
+        meters: 'Meters',
+        bars: 'Balken',
+        list: 'Daglijst',
+        goalsLabel: 'Dagdoelen (optioneel)',
+        goalPlaceholder: 'Geen doel',
+        goalAria: '{name}: dagdoel in gram',
+      },
+    },
     // Macro-regel (#148): gedeeld door MacroSummary, gebruikt onder het
     // kcal-totaal in de portie-/maaltijdsamensteller en op de Inzicht-kaart.
     // Eén summary-key i.p.v. los concatenerende JSX, zodat ook de
@@ -1865,6 +1889,17 @@ export default {
       // #148: alleen voor een calorieënmodule met voedingsbibliotheek
       // (nutritionEnabled), en alleen als er macro-data is.
       macrosLabel: 'Gemiddeld per dag: {macros}',
+    },
+    nutrition: {
+      dayHeader: 'Dag',
+      averageHint: 'Gemiddeld per dag. Tik om de grafiek te wisselen.',
+      averageLine: 'Gemiddeld per dag: {values}',
+      chartAverage: 'gem. {value}',
+      chartGoal: 'doel {value}',
+      showMore: 'Toon meer dagen',
+      dayBarAria: '{day}: {value}',
+      switchChartAria: 'Toon grafiek van {name}',
+      noData: '–',
     },
     checklist: {
       summary: 'Gemiddeld {avg}% voltooid over {days} dagen',
