@@ -125,6 +125,11 @@ niet van af zonder het expliciet met Bas te bespreken.
   regenereren verwijderd wordt, nooit de zichtbare categorie "Ritmo". Weggeschreven wordt de héle
   dagplanning van die dag, zodat de write idempotent is. De trigger is altijd een expliciete klik;
   er wordt nooit ongevraagd naar buiten geschreven.
+- **Koppelingen staan voorlopig uit (#169):** Outlook, Trello en GitHub zijn uitgezet achter
+  `CONNECTIONS_ENABLED` in `src/sync/connections.js`, omdat Vercel Hobby maximaal 12 serverless
+  functions toestaat (`npm run check:functions`). De code blijft bewaard; een bestaande koppeling is
+  nog te verbreken. Terugzetten staat beschreven in `docs/DEPLOY.md`, §7. De uitgangspunten en het
+  einddoel hierboven blijven ongewijzigd.
 - **Claude als uitvoerder (MCP-first):** de koppeling tussen Ritmo en Claude loopt via een
   Ritmo-eigen MCP-server bovenop het genormaliseerde items-model. Claude leest en muteert items via
   MCP; het echte werk (code en mods, issues, research) draait in Claude's eigen runtime, niet in de

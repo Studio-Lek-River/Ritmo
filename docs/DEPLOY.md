@@ -1,8 +1,10 @@
 # Deploy — host, routing en de Outlook-OAuth-callback
 
-Dit runbook beschrijft hoe Ritmo gehost wordt, welke env-vars waar moeten staan, en hoe je de
-Outlook-koppeling (S07, `docs/slices/S07-outlook-lezen.md`) end-to-end test. Twee paden: Pad A
-(productie-deploy, de voorkeur) en Pad B (lokaal met `vercel dev`, fallback).
+Dit runbook beschrijft hoe Ritmo gehost wordt, welke env-vars waar moeten staan, hoe je een
+deploy test, en wat je nodig hebt om de koppelingen met Outlook, Trello en GitHub weer aan te
+zetten. Die koppelingen staan voorlopig uit (zie §7), dus de testchecklist hieronder gaat over de
+planner zonder bronnen, de feedbackfunctie en het verbreken van een bestaande koppeling. Twee
+paden: Pad A (productie-deploy, de voorkeur) en Pad B (preview-deploy vanaf de CLI).
 
 ## 1. Host & routing
 
@@ -15,11 +17,19 @@ Outlook-koppeling (S07, `docs/slices/S07-outlook-lezen.md`) end-to-end test. Twe
   `/api/...` (bv. `api/connections/disconnect.js` → `POST /api/connections/disconnect`). Er is
   geen `vercel.json` nodig en er hoeft er ook geen toegevoegd te worden, tenzij een deploy
   onverhoopt faalt.
-- **Onderstreepte bestanden worden niet gerouteerd.** `api/connections/outlook/_shared.js` begint
-  met een `_` en is daarom alleen importeerbaar door de andere handlers in die map, geen eigen
-  publieke route. Dit is bewust zo genoemd (zie het bestand zelf).
-- **Callback-route:** `GET /api/connections/outlook/callback` — dit is de URL die je in Azure als
-  redirect-URI registreert (zie §5).
+- **Maximaal 12 functions.** Op het Hobby-plan is elk bestand in `api/` één serverless function,
+  met maximaal 12 per deployment; daarboven faalt de deploy. `npm run check:functions` telt ze en
+  draait ook in de pre-commit-hook. Zie §7.
+- **Onderstreepte bestanden worden niet gerouteerd.** Een bestand of map in `api/` dat met een `_`
+  begint, is alleen importeerbaar door de andere handlers, geen eigen publieke route en geen
+  function. Zo werkt `api/connections/outlook/_shared.js`, en zo staan sinds #169 ook de handlers
+  van de uitgezette koppelingen opgeborgen (`_start.js`, `_callback.js`, enzovoort).
+- **Wat nu gerouteerd wordt (4 functions):** `api/feedback.js` (feedback naar een GitHub-issue),
+  `api/plan.js` (planner-AI), `api/connections/disconnect.js` (een bestaande koppeling verbreken)
+  en `api/connections/outlook/cleanup.js` (Ritmo-blokken uit Outlook verwijderen).
+- **Callback-route (alleen als de koppelingen weer aan staan):**
+  `GET /api/connections/outlook/callback` — dit is de URL die je in Azure als redirect-URI
+  registreert (zie §5). Zolang de handler `_callback.js` heet, bestaat deze route niet.
 
 ## 2. Env-var-tabel
 
@@ -27,6 +37,11 @@ Alle server-only vars worden uitsluitend in het Vercel-dashboard gezet (Project 
 Environment Variables), nooit in een `VITE_`-var en nooit in de client-bundel. De canonieke lijst
 voor de Outlook-koppeling staat in `api/connections/outlook/_shared.js`
 (`REQUIRED_OUTLOOK_ENV`) — als je daar een var aan toevoegt, werk deze tabel bij.
+
+Zolang de koppelingen uit staan (§7) gebruiken alleen `api/feedback.js` (`GITHUB_TOKEN`),
+`api/connections/disconnect.js` en `api/connections/outlook/cleanup.js` (de Supabase-vars en de
+Microsoft-vars voor het opruimen) nog env-vars. Zet de overige niet weg, zodat terugzetten geen
+nieuwe instellingen vraagt.
 
 | Naam | Waar | Voorbeeld | Gebruikt door |
 |---|---|---|---|
@@ -84,7 +99,21 @@ preview- of productie-deploy verplicht; `npm run dev` blijft prima voor puur fro
 
 ## Testchecklist (end-to-end)
 
-Baseer je op het Prerequisites/Testchecklist-blok in `docs/slices/S07-outlook-lezen.md`.
+Met de koppelingen uit (de huidige stand, §7):
+
+1. Open https://ritmonl.vercel.app (of de preview-URL) en controleer dat de nieuwe versie draait.
+2. Planner openen → geen bronnenpaneel, geen bronfilters in de feed en geen "Zet in agenda". In het
+   netwerkvenster van de browser gaan geen aanvragen naar `/api/connections/*`.
+3. Eigen taken en projecten toevoegen en afronden, en "Deel mijn dag in" gebruiken → werkt als voorheen.
+4. Instellingen → Account → zonder bestaande koppeling is er geen onderdeel Koppelingen. Met een
+   bestaande koppeling staat er alleen die koppeling met "Verbreken", zonder knoppen om te verbinden.
+5. Een bestaande Outlook-koppeling verbreken → je krijgt eerst de vraag of de Ritmo-blokken in Outlook
+   opgeruimd moeten worden; daarna is de koppeling weg. Instellingen toont de opruimknop zolang
+   Outlook verbonden is.
+6. Feedbackmenu → een testmelding sturen → er komt een GitHub-issue.
+
+Alleen nadat de koppelingen terug zijn gezet (§7), de oorspronkelijke end-to-end-test van Outlook
+(zie ook `docs/slices/S07-outlook-lezen.md`):
 
 1. Account-scherm openen → tabblad Koppelingen.
 2. Bij Outlook op "Verbinden" klikken → volledige redirect naar de Microsoft-consent-pagina.
@@ -116,6 +145,26 @@ Baseer je op het Prerequisites/Testchecklist-blok in `docs/slices/S07-outlook-le
 | Microsoft geeft `redirect_uri_mismatch` | De redirect-URI in Azure en `MS_OAUTH_REDIRECT_URI` verschillen | Zet beide byte-identiek (zelfde schema/host/pad, geen trailing slash-verschil) |
 | Je landt op de callback-URL en ziet Ritmo, zonder toast en zonder koppeling | De service worker vangt de navigatie naar `/api/**` af en beantwoordt hem uit de cache met `index.html`, waardoor de callback-function nooit draait | Zorg dat `navigateFallbackDenylist: [/^\/api\//]` in het `workbox`-blok van `vite.config.js` staat. Controleer met `curl -sS -D - https://<host>/api/connections/outlook/callback` (moet 302 geven, niet HTML) — curl omzeilt de service worker, dus een verschil tussen curl en de browser wijst hierop. Ververs daarna in de browser eenmalig de service worker (DevTools → Application → Service Workers → Unregister) |
 | Token-refresh werkt de eerste keer, maar sterft na ongeveer een uur | Azure-app-registratie gebruikt de verkeerde authority (bv. `common`/`organizations` in plaats van `consumers`) | Authority in Azure op `consumers` zetten (zie §5); een bestaande koppeling moet dan opnieuw verbonden worden |
+
+## 7. Koppelingen uit en de limiet van 12 functions
+
+Sinds #169 staan de koppelingen met Outlook, Trello en GitHub voorlopig uit, omdat Vercel Hobby
+maximaal 12 serverless functions per deployment toestaat en Ritmo er 16 had. Zolang de limiet
+overschreden werd, faalde elke deploy.
+
+- De schakelaar is `CONNECTIONS_ENABLED` in `src/sync/connections.js` (nu `false`).
+- Twaalf handlers hebben een `_`-prefix gekregen en zijn dus geen function meer: `start`,
+  `callback`, `events` en `write` van Outlook, `start`, `callback`, `issues` en `repos` van
+  GitHub, en `start`, `token`, `boards` en `cards` van Trello. De inhoud is ongewijzigd.
+- Bewust niet hernoemd: `disconnect.js` en `outlook/cleanup.js`. Anders zouden er tokens en
+  agendablokken blijven staan die niemand vanuit de app nog kan opruimen.
+- Lokale voorkeuren, caches en databaserijen worden niet gewist door het uitzetten.
+
+**Terugzetten** vraagt meer dan `CONNECTIONS_ENABLED` op `true` zetten en de prefix weghalen: dat
+geeft weer 16 functions en dus een falende deploy. Maak eerst per provider één route
+(bijvoorbeeld `api/connections/outlook.js` die op een `action`-veld de juiste handler aanroept),
+zodat het totaal onder de 12 blijft, of kies een ander Vercel-plan. Controleer dat met
+`npm run check:functions`.
 
 ## Referenties
 
