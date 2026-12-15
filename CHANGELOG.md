@@ -1,3 +1,10 @@
+# [0.99.0](https://github.com/Studio-Lek-River/Ritmo/compare/v0.98.2...v0.99.0) (2026-12-15)
+
+
+### Features
+
+* **nutrition:** kies zelf welke voedingswaarden en stijl je ziet op de Calorieën-kaart en in Inzicht ([5aeaae1](https://github.com/Studio-Lek-River/Ritmo/commit/5aeaae1a50910ec4c690e50c6a751a9ac93716be)), closes [#168](https://github.com/Studio-Lek-River/Ritmo/issues/168)
+
 ## [0.98.2](https://github.com/Studio-Lek-River/Ritmo/compare/v0.98.1...v0.98.2) (2026-07-28)
 
 
