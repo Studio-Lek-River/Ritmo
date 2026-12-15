@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Check, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useTranslation, resolveModuleName } from '../i18n/useTranslation';
 import { COLOR_OPTIONS, getColorClasses, getColorHex } from '../utils/colors';
+import { CONNECTIONS_ENABLED } from '../sync/connections';
 import { SOURCE_ICONS, getSourcePref } from '../utils/sourcePrefs';
 import { buildDayTimeline, DEFAULT_BLOCK_MINUTES } from '../utils/dayTimeline';
 import { isVirtualTaskKey } from '../utils/itemKeys';
@@ -259,15 +260,17 @@ export default function WeekView({
           ))}
         </div>
         <div className="flex items-center gap-3 flex-wrap">
-          <label className={`flex items-center gap-1.5 text-xs cursor-pointer ${theme.textMuted}`}>
-            <input
-              type="checkbox"
-              checked={hideExcludedAgenda}
-              onChange={(e) => setHideExcludedAgenda(e.target.checked)}
-              className="w-3.5 h-3.5 cursor-pointer"
-            />
-            {t('planner.agenda.hideExcluded')}
-          </label>
+          {CONNECTIONS_ENABLED && (
+            <label className={`flex items-center gap-1.5 text-xs cursor-pointer ${theme.textMuted}`}>
+              <input
+                type="checkbox"
+                checked={hideExcludedAgenda}
+                onChange={(e) => setHideExcludedAgenda(e.target.checked)}
+                className="w-3.5 h-3.5 cursor-pointer"
+              />
+              {t('planner.agenda.hideExcluded')}
+            </label>
+          )}
           <Legend theme={theme} t={t} />
         </div>
       </div>
@@ -663,7 +666,7 @@ function Legend({ theme, t }) {
   const AgendaIcon = SOURCE_ICONS.outlook;
   const items = [
     { key: 'ingepland', className: 'r-block', barClassName: theme.accentBg },
-    { key: 'agenda', className: 'r-block-agenda', Icon: AgendaIcon },
+    ...(CONNECTIONS_ENABLED ? [{ key: 'agenda', className: 'r-block-agenda', Icon: AgendaIcon }] : []),
     { key: 'voorstel', className: 'r-block-proposal' },
   ];
   return (
