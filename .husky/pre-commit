@@ -1,1 +1,2 @@
 npm run check:i18n
+npm run check:functions
