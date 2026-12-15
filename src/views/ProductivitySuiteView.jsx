@@ -464,7 +464,7 @@ export default function ProductivitySuiteView({
           theme={theme}
         />
       ) : (
-        <div className="grid gap-4 md:grid-cols-[minmax(320px,28%)_1fr] items-start">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(320px,28%)_minmax(0,1fr)] items-start">
           {tab === 'dag' ? (
             <div className="space-y-4">
               {/* Toevoegen kan op elke dag van de getoonde week, niet alleen
