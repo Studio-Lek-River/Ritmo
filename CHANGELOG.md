@@ -1,3 +1,17 @@
+# [0.100.0](https://github.com/Studio-Lek-River/Ritmo/compare/v0.99.0...v0.100.0) (2026-12-15)
+
+
+### Bug Fixes
+
+* **api:** publiceer minder serverless functions zodat nieuwe versies weer live komen ([cb1f3af](https://github.com/Studio-Lek-River/Ritmo/commit/cb1f3af7416775d963f890cbd71341a1c8020ff5))
+* **connections:** bied geen opnieuw verbinden aan zolang de koppelingen uit staan ([98fc1d0](https://github.com/Studio-Lek-River/Ritmo/commit/98fc1d0af2fac66d666490b87778243ff4ceeea7))
+* **planner:** verberg het agendafilter en de agendalegenda zolang de koppelingen uit staan ([3e72110](https://github.com/Studio-Lek-River/Ritmo/commit/3e721107a2c1a2967400785924265322cd5436b3))
+
+
+### Features
+
+* **connections:** zet de koppelingen met Outlook, Trello en GitHub voorlopig uit ([7c96574](https://github.com/Studio-Lek-River/Ritmo/commit/7c9657448a6afe5b4db3bbb641fabb3ccf1fef5a))
+
 # [0.99.0](https://github.com/Studio-Lek-River/Ritmo/compare/v0.98.2...v0.99.0) (2026-12-15)
 
 
