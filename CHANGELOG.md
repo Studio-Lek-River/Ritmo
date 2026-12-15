@@ -1,3 +1,10 @@
+## [0.100.1](https://github.com/Studio-Lek-River/Ritmo/compare/v0.100.0...v0.100.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **planner:** laat kaarten in de planner en de feed binnen het scherm passen op mobiel ([78eb460](https://github.com/Studio-Lek-River/Ritmo/commit/78eb460ffd26bfe2be4e5248308c9306ac7ea35c))
+
 # [0.100.0](https://github.com/Studio-Lek-River/Ritmo/compare/v0.99.0...v0.100.0) (2026-12-15)
 
 
