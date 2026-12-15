@@ -2174,6 +2174,7 @@ export default {
   connections: {
     title: 'Koppelingen',
     intro: 'Verbind externe bronnen zodat hun items in Ritmo verschijnen.',
+    offNotice: 'Koppelingen met Outlook, Trello en GitHub staan voorlopig uit. Je kunt een bestaande koppeling nog wel verbreken.',
     connect: 'Verbinden',
     disconnect: 'Verbreken',
     addAccount: 'Account toevoegen',

@@ -8,6 +8,7 @@ import FeedView from './FeedView';
 import TaskListPanel from '../components/TaskListPanel';
 import TaskPoolPanel from '../components/TaskPoolPanel';
 import SourcesPanel from '../components/SourcesPanel';
+import { CONNECTIONS_ENABLED } from '../sync/connections';
 import TrelloBoardPicker from '../components/TrelloBoardPicker';
 import GithubRepoPicker from '../components/GithubRepoPicker';
 import PlanPreferencesPanel from '../components/PlanPreferencesPanel';
@@ -484,14 +485,16 @@ export default function ProductivitySuiteView({
                 priorityPrefs={priorityPrefs}
                 theme={theme}
               />
-              <SourcesPanel
-                connections={connections}
-                sourcePrefs={sourcePrefs}
-                setSourcePrefs={setSourcePrefs}
-                sourceActions={sourceActions}
-                onOpenConnections={onOpenConnections}
-                theme={theme}
-              />
+              {CONNECTIONS_ENABLED && (
+                <SourcesPanel
+                  connections={connections}
+                  sourcePrefs={sourcePrefs}
+                  setSourcePrefs={setSourcePrefs}
+                  sourceActions={sourceActions}
+                  onOpenConnections={onOpenConnections}
+                  theme={theme}
+                />
+              )}
             </div>
           ) : (
             <TaskListPanel

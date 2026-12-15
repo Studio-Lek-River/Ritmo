@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { CheckCircle2, Circle, Eye, EyeOff, ExternalLink, LayoutGrid } from 'lucide-react';
 import { useTranslation } from '../i18n/useTranslation';
 import { buildNormalizedItems } from '../utils/normalizedItems';
-import { CONNECTION_PROVIDERS } from '../sync/connections';
+import { CONNECTION_PROVIDERS, CONNECTIONS_ENABLED } from '../sync/connections';
 import { SOURCE_ICONS, getSourcePref } from '../utils/sourcePrefs';
 import { getColorClasses } from '../utils/colors';
 import ProgressBar from '../components/ProgressBar';
@@ -79,7 +79,9 @@ export default function FeedView({ modules, customTasks, sourcePrefs, theme }) {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex gap-1.5 flex-wrap">
-          {FEED_SOURCES.map(source => {
+          {/* Met de koppelingen uit (#169) blijft alleen "lokaal" over: een
+              enkele chip om aan of uit te zetten heeft dan geen nut. */}
+          {CONNECTIONS_ENABLED && FEED_SOURCES.map(source => {
             const pref = getSourcePref(sourcePrefs, source);
             const c = getColorClasses(pref.color);
             const Icon = SOURCE_ICONS[source];

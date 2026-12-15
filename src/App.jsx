@@ -45,7 +45,7 @@ import { clearAgendaCache } from './utils/agendaCache';
 import { buildCalendarBlocks, buildWritePayload } from './utils/calendarWrite';
 import { DEFAULT_CALENDAR_WRITE_PREFS, activeCalendarDestinations, getCalendarWritePrefs } from './utils/calendarWritePrefs';
 import { readCalendarWriteLog, recordCalendarWrite, recordCalendarWrites, clearCalendarWriteLog } from './utils/calendarWriteLog';
-import { writeOutlookDay, startOutlookConnect } from './sync/connections';
+import { writeOutlookDay, startOutlookConnect, CONNECTIONS_ENABLED } from './sync/connections';
 import { buildPlannerReturnTo, parseReturnTo } from './utils/oauthReturn';
 import { readAgendaSelection, writeAgendaSelection, clearAgendaSelection, pruneSelection } from './utils/agendaSelection';
 import { readTrelloBoardPrefs, writeTrelloBoardPrefs, clearTrelloBoardPrefs, includedBoardPairs } from './utils/trelloBoardPrefs';
@@ -2162,7 +2162,7 @@ export default function Ritmo() {
   // de cache-seed bij een herlaad niet op het netwerk hoeft te wachten; een
   // uitsluitsel "niet verbonden" zet hem uit en maakt daarmee `eventsByDate`
   // leeg — de enige plek waar dat geregeld hoeft te worden.
-  const agendaActive = agendaShown && (connectionState.loading || !!outlookConnection);
+  const agendaActive = CONNECTIONS_ENABLED && agendaShown && (connectionState.loading || !!outlookConnection);
   const {
     eventsByDate: outlookEventsByDate,
     loading: outlookAgendaLoading,
@@ -2254,7 +2254,7 @@ export default function Ritmo() {
     () => trelloConnections.map(c => ({ connectionId: c.id, label: c.label || '' })),
     [trelloConnections]
   );
-  const trelloVisible = getSourcePref(sourcePrefs, 'trello').visible;
+  const trelloVisible = CONNECTIONS_ENABLED && getSourcePref(sourcePrefs, 'trello').visible;
 
   // Bordkeuze (welk bord telt mee, en welke lijst daarbinnen "altijd" is) is
   // device-local (zie utils/trelloBoardPrefs.js) en overleeft dus geen sync,
@@ -2359,7 +2359,7 @@ export default function Ritmo() {
   const githubConnection = connectionState.connections.find(
     c => c.provider === 'github' && c.status === 'connected'
   ) || null;
-  const githubVisible = getSourcePref(sourcePrefs, 'github').visible;
+  const githubVisible = CONNECTIONS_ENABLED && getSourcePref(sourcePrefs, 'github').visible;
 
   // Repo-keuze (welke repo telt mee) is device-local (zie
   // utils/githubRepoPrefs.js) en overleeft dus geen sync, net als
@@ -2444,6 +2444,9 @@ export default function Ritmo() {
   // githubCacheRepos), nooit uit de gesyncte `sourceItemPrefs` zelf (zie de
   // privacy-kop in sourceItemPrefs.js).
   const hiddenSourceItems = useMemo(() => {
+    // Met de koppelingen uit (#169) is er niets om terug te halen: de kaarten
+    // zijn niet zichtbaar en de lijst blijft leeg.
+    if (!CONNECTIONS_ENABLED) return [];
     const hasHidden = Object.keys(sourceItemPrefs).some(k => sourceItemPrefs[k]?.hidden);
     if (!hasHidden) return [];
     const rawTrelloModules = buildTrelloModules(
@@ -3643,7 +3646,7 @@ export default function Ritmo() {
             agendaByDate={outlookEventsByDate}
             includedAgendaIds={agendaSelection}
             onToggleAgendaBlock={handleToggleAgendaBlock}
-            outlookConnected={!!outlookConnection}
+            outlookConnected={CONNECTIONS_ENABLED && !!outlookConnection}
             connections={connectionState.connections}
             sourcePrefs={sourcePrefs}
             setSourcePrefs={setSourcePrefs}
@@ -4664,7 +4667,9 @@ function SettingsModal({ onClose, modules, setModules, recurringTasks, setRecurr
 
             {/* S12: bestemming voor "Zet in agenda" — twee onafhankelijke
                 checkboxes, geen radio: beide aan (of uit) is een geldige,
-                gebruikersgekozen stand (AC13/AC18). */}
+                gebruikersgekozen stand (AC13/AC18). Verborgen zolang de
+                koppelingen uit staan (#169). */}
+            {CONNECTIONS_ENABLED && (
             <div className={`mt-6 pt-6 border-t ${theme.border}`}>
               <h3 className={`font-semibold ${theme.textSecondary} mb-1`}>{t('settings.calendarWrite')}</h3>
               <p className={`text-xs ${theme.textMuted} mb-3`}>{t('settings.calendarWriteHint')}</p>
@@ -4697,6 +4702,7 @@ function SettingsModal({ onClose, modules, setModules, recurringTasks, setRecurr
 
               <p className={`text-xs ${theme.textMuted}`}>{t('settings.calendarWritePrivacyHint')}</p>
             </div>
+            )}
 
             {/* S12/#155: vangnet los van de bestemmings-checkboxes hierboven —
                 verwijdert alle Ritmo-blokken ongeacht datum en ongeacht welke

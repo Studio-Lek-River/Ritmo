@@ -7,6 +7,14 @@ import { supabase, isSyncEnabled } from './supabase';
 
 export const CONNECTION_PROVIDERS = ['outlook', 'trello', 'github'];
 
+// Schakelaar voor de koppelingen met Outlook, Trello en GitHub. Staat voorlopig
+// uit (#169): de planner en de feed tonen geen bronnen meer en doen geen
+// aanvragen naar api/connections/*, en Instellingen laat alleen nog bestaande
+// koppelingen zien, om ze te kunnen verbreken. De code, voorkeuren, caches en
+// databaserijen blijven bewaard. Terugzetten vraagt meer dan deze vlag: de
+// handlers staan met een `_`-prefix in api/ (zie docs/DEPLOY.md).
+export const CONNECTIONS_ENABLED = false;
+
 // De ene plek waar staat welke provider meerdere accounts naast elkaar mag
 // hebben (#120, "generiek fundament" — Outlook en GitHub blijven één account
 // per provider, zie de slice-spec). `ConnectionsSection.jsx` leest dit om per

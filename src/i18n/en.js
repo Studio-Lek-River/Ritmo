@@ -2162,6 +2162,7 @@ export default {
   connections: {
     title: 'Connections',
     intro: 'Connect external sources so their items show up in Ritmo.',
+    offNotice: 'Connections with Outlook, Trello and GitHub are switched off for now. You can still disconnect an existing connection.',
     connect: 'Connect',
     disconnect: 'Disconnect',
     addAccount: 'Add account',

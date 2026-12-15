@@ -20,6 +20,7 @@ import { useToast } from '../hooks/useToast';
 import useConnections from '../hooks/useConnections';
 import {
   CONNECTION_PROVIDERS,
+  CONNECTIONS_ENABLED,
   MULTI_ACCOUNT_PROVIDERS,
   startOutlookConnect,
   startGithubConnect,
@@ -205,10 +206,19 @@ export default function ConnectionsSection({ theme, accountId, onCalendarCleaned
 
   const displayError = connectError || error;
 
+  // Koppelingen uit (#169): alleen nog verbonden koppelingen, om ze te kunnen
+  // verbreken. Zonder verbonden koppeling (en zonder lopende opruim-/verbreek-
+  // flow of foutmelding) valt het hele onderdeel weg. Alle hooks staan boven
+  // deze return.
+  const hasConnected = connections.some((c) => c.status === 'connected');
+  if (!CONNECTIONS_ENABLED && !hasConnected && !pendingDisconnect && cleanupStage === null && !displayError) {
+    return null;
+  }
+
   return (
     <div className="space-y-3">
       <h3 className={`font-semibold ${theme.textSecondary}`}>{t('connections.title')}</h3>
-      <p className={`text-xs ${theme.textMuted}`}>{t('connections.intro')}</p>
+      <p className={`text-xs ${theme.textMuted}`}>{CONNECTIONS_ENABLED ? t('connections.intro') : t('connections.offNotice')}</p>
 
       <div className="space-y-2">
         {CONNECTION_PROVIDERS.map((provider) => {
@@ -242,13 +252,15 @@ export default function ConnectionsSection({ theme, accountId, onCalendarCleaned
                     </button>
                   </div>
                 ))}
-                <button
-                  type="button"
-                  onClick={() => handleConnect(provider)}
-                  className={`w-full ${theme.cardSecondary} rounded-2xl p-3 text-xs font-medium ${theme.textMuted} hover:underline`}
-                >
-                  {t('connections.addAccount')}
-                </button>
+                {CONNECTIONS_ENABLED && (
+                  <button
+                    type="button"
+                    onClick={() => handleConnect(provider)}
+                    className={`w-full ${theme.cardSecondary} rounded-2xl p-3 text-xs font-medium ${theme.textMuted} hover:underline`}
+                  >
+                    {t('connections.addAccount')}
+                  </button>
+                )}
               </div>
             );
           }
@@ -256,6 +268,7 @@ export default function ConnectionsSection({ theme, accountId, onCalendarCleaned
           const connection = connections.find((c) => c.provider === provider);
           const status = connection?.status || 'disconnected';
           const isConnected = status === 'connected';
+          if (!CONNECTIONS_ENABLED && !isConnected) return null;
           const { Icon, color } = STATUS_ICON[status] || STATUS_ICON.disconnected;
           const connectingBusy = (provider === 'outlook' || provider === 'github')
             ? connectBusy
@@ -299,7 +312,7 @@ export default function ConnectionsSection({ theme, accountId, onCalendarCleaned
                 >
                   {disconnectLabel}
                 </button>
-              ) : (
+              ) : CONNECTIONS_ENABLED && (
                 <button
                   type="button"
                   onClick={() => handleConnect(provider)}
@@ -345,7 +358,7 @@ export default function ConnectionsSection({ theme, accountId, onCalendarCleaned
       />
 
       <TrelloConnectDialog
-        open={showTrelloDialog}
+        open={CONNECTIONS_ENABLED && showTrelloDialog}
         onClose={() => setShowTrelloDialog(false)}
         onConnected={handleTrelloConnected}
         theme={theme}
